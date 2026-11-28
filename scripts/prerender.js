@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMAIN, TOOL_SEO_DATA } from '../src/seo/seo-metadata.js';
 import { TOOL_REGISTRY } from '../src/tools/home.js';
-import { ARTICLES } from '../src/blog/articles.js';
+import { ARTICLES, getRelatedArticles, getArticleForTool } from '../src/blog/articles.js';
 import { icon } from '../src/components/icons.js';
 import { renderAdSlot } from '../src/components/AdSlot.js';
 
@@ -56,6 +56,7 @@ const NAV_TOOLS = [
   { id: 'merge', label: 'Merge', path: '/merge-pdf/' },
   { id: 'split', label: 'Split', path: '/split-pdf/' },
   { id: 'compress', label: 'Compress', path: '/compress-pdf/' },
+  { id: 'blog', label: 'Blog', path: '/blog/' },
 ];
 
 /**
@@ -69,11 +70,23 @@ function truncateWords(text, maxLen) {
 }
 
 /**
+ * Nav active-state check. Slash-insensitive on both sides (router strips the
+ * trailing slash before matching); the Blog link also stays active on every
+ * article page (/blog/<slug>), not just the blog index.
+ */
+function isNavActive(t, currentPath) {
+  const norm = ((currentPath || '/').replace(/\/+$/, '') || '/');
+  const toolPath = t.path.replace(/\/+$/, '');
+  if (t.id === 'blog') return norm === toolPath || norm.startsWith(`${toolPath}/`);
+  return norm === toolPath;
+}
+
+/**
  * Build App Shell (Header + Main Container + Footer)
  */
 function buildShellHtml(mainContentHtml, currentPath = '/') {
   const navHtml = NAV_TOOLS.map(t => {
-    const isActive = t.path.replace(/\/+$/, '') === (currentPath || '/').replace(/\/+$/, '');
+    const isActive = isNavActive(t, currentPath);
     return `
       <a class="app-header__nav-link ${isActive ? 'app-header__nav-link--active' : ''}"
          href="${t.path}"
@@ -84,7 +97,7 @@ function buildShellHtml(mainContentHtml, currentPath = '/') {
   }).join('');
 
   const navHtmlMobile = NAV_TOOLS.map(t => {
-    const isActive = t.path.replace(/\/+$/, '') === (currentPath || '/').replace(/\/+$/, '');
+    const isActive = isNavActive(t, currentPath);
     return `
       <a class="app-header__nav-link mobile-nav__link ${isActive ? 'app-header__nav-link--active' : ''}"
          href="${t.path}"
@@ -191,6 +204,7 @@ function buildShellHtml(mainContentHtml, currentPath = '/') {
               <li><a class="app-footer__link" href="/privacy/">${icon('chevronRight', 12)} Privacy Policy</a></li>
               <li><a class="app-footer__link" href="/terms/">${icon('chevronRight', 12)} Terms of Service</a></li>
               <li><a class="app-footer__link" href="/about/">${icon('chevronRight', 12)} About Us</a></li>
+              <li><a class="app-footer__link" href="/blog/">${icon('chevronRight', 12)} Guides & How-Tos</a></li>
               <li><a class="app-footer__link" href="/contact/">${icon('chevronRight', 12)} Contact Us</a></li>
               <li><button type="button" class="app-footer__link" data-cookie-settings style="background:none; border:none; padding:0; cursor:pointer; font-family:inherit; color:inherit; text-align:left; display:flex; align-items:center; gap:var(--space-1)">${icon('chevronRight', 12)} Cookie Settings</button></li>
             </ul>
@@ -219,7 +233,11 @@ function buildHomeContentHtml() {
 // Only link prerendered routes in static HTML: /pages and /convert are real
 // SPA routes but have no static page, so linking them here would serve
 // crawler-facing 404s. They remain reachable via in-app navigation.
-const prerenderedCards = TOOL_REGISTRY.filter(card => TOOL_SEO_DATA[card.id]);
+// C3: /word-to-pdf/ IS prerendered, but its registry id ('docx-to-pdf') does
+// not match its TOOL_SEO_DATA key ('word-to-pdf'), so the id lookup alone
+// dropped it from the grid — the only tool missing from the homepage.
+// Allow-list that one card; no other registry entry is changed.
+const prerenderedCards = TOOL_REGISTRY.filter(card => TOOL_SEO_DATA[card.id] || card.id === 'docx-to-pdf');
   const cardsHtml = prerenderedCards.map(card => `
     <a class="tool-card" href="${card.path}" data-category="${card.category}">
       <div class="tool-card__header">
@@ -456,6 +474,18 @@ function buildToolPageHtml(seoData) {
     `)
     .join('');
 
+  // Step-by-step guide for this tool (C2): the blog post already links back
+  // to its tool; the reverse link was missing. Every tool has a guide.
+  const guideArticle = getArticleForTool(seoData.slug);
+  const guideHtml = guideArticle ? `
+      <!-- Step-by-Step Guide (blog) -->
+      <section class="seo-section seo-guide" aria-labelledby="guide-heading">
+        <h2 id="guide-heading" class="seo-section__title">Step-by-Step Guide: ${guideArticle.title}</h2>
+        <p style="color:var(--color-text-secondary); line-height:1.6; margin-bottom:var(--space-4)">${guideArticle.excerpt}</p>
+        <a href="/blog/${guideArticle.slug}/" class="btn btn-secondary">Read the full guide ${icon('chevronRight', 14)}</a>
+      </section>
+    ` : '';
+
   return `
     <div class="tool-page-wrapper">
       
@@ -520,6 +550,8 @@ function buildToolPageHtml(seoData) {
         </section>
       ` : ''}
 
+      ${guideHtml}
+
       <!-- Bottom Engagement Slot -->
       <div style="margin-top:var(--space-8)">
         ${renderAdSlot('banner', 'toolPageBottom')}
@@ -540,7 +572,7 @@ const ORG_SCHEMA_NODE = {
   'logo': `${DOMAIN}/icon.png`,
   'contactPoint': {
     '@type': 'ContactPoint',
-    'url': `${DOMAIN}/contact`,
+    'url': `${DOMAIN}/contact/`,
     'contactType': 'customer support'
   }
 };
@@ -786,7 +818,7 @@ function buildArticleSchemaJson(a, canonicalUrl) {
       '@type': 'BreadcrumbList',
       'itemListElement': [
         { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': `${DOMAIN}/` },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Guides', 'item': `${DOMAIN}/blog` },
+        { '@type': 'ListItem', 'position': 2, 'name': 'Guides', 'item': `${DOMAIN}/blog/` },
         { '@type': 'ListItem', 'position': 3, 'name': a.title, 'item': canonicalUrl }
       ]
     },
@@ -797,7 +829,7 @@ function buildArticleSchemaJson(a, canonicalUrl) {
       'url': canonicalUrl,
       'datePublished': a.publishDate,
       'dateModified': a.publishDate,
-      'author': { '@type': 'Organization', 'name': 'PDFHome', 'url': `${DOMAIN}/` },
+      'author': { '@type': 'Organization', 'name': 'Nizam POS', 'url': `${DOMAIN}/` },
       'publisher': { '@type': 'Organization', 'name': 'PDFHome', 'url': `${DOMAIN}/` },
       'mainEntityOfPage': { '@type': 'WebPage', '@id': canonicalUrl }
     }
@@ -860,7 +892,7 @@ function buildArticleCardHtml(a) {
 // Individual articles
 for (const a of ARTICLES) {
   const canonicalUrl = `${DOMAIN}/blog/${a.slug}/`;
-  const related = ARTICLES.filter(x => x.slug !== a.slug).slice(0, 3);
+  const related = getRelatedArticles(a.slug);
   const articleHtml = createPageHtml({
     title: a.metaTitle,
     description: a.metaDescription,
@@ -877,7 +909,7 @@ for (const a of ARTICLES) {
             </p>
             <h1 class="tool-page__title" style="font-size:var(--text-2xl)">${escapeHtmlAttr(a.h1)}</h1>
             <p style="font-size:var(--text-xs); color:var(--color-text-tertiary); margin-top:6px">
-              ${a.readTime} · Updated ${a.publishDate}
+              By Nizam POS · ${a.readTime} · Updated ${a.publishDate}
             </p>
           </div>
         </div>
@@ -1022,7 +1054,7 @@ const privacyHtml = createPageHtml({
     </div>
   `,
   currentPath: '/privacy',
-  customSchemaJson: buildLegalSchemaJson('Privacy Policy', `${DOMAIN}/privacy`)
+  customSchemaJson: buildLegalSchemaJson('Privacy Policy', `${DOMAIN}/privacy/`)
 });
 writeHtmlFile(path.resolve(DIST_DIR, 'privacy', 'index.html'), privacyHtml);
 console.log('  ✓ Pre-rendered: /privacy (dist/privacy/index.html)');
@@ -1058,13 +1090,68 @@ const termsHtml = createPageHtml({
           <ul style="list-style:disc; margin-left:var(--space-5); margin-top:var(--space-2); display:flex; flex-direction:column; gap:var(--space-2)">
             <li>You retain 100% full legal ownership of all documents, images, and signatures processed with PDF Home.</li>
             <li>You agree not to use PDF Home to create counterfeit documents, forge signatures, or distribute malware.</li>
+            <li>You agree not to use the service for any unlawful purpose, or in any way that could damage, disable, or impair the service or interfere with other users.</li>
           </ul>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">3. In-Browser Execution & File Integrity</h2>
+          <p>
+            Because all file manipulations execute on your local CPU without server uploads, file processing speeds and export limits depend on your device's available memory. Always ensure you have backups of critical original documents before performing complex multi-page transformations.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">4. Intellectual Property</h2>
+          <p>
+            The PDFHome name, logo, website design, and written content on this site belong to the operator, Nizam POS, and are protected by applicable intellectual property laws. The tools themselves are free for you to use, but you may not copy, reproduce, or redistribute the site's branding or content as your own, or present the service as your own product.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">5. Availability</h2>
+          <p>
+            PDF Home is provided free of charge and we aim to keep it available at all times, but we do not guarantee uninterrupted or error-free access. The service may be changed, suspended, or discontinued, in whole or in part, at any time — for example for maintenance, updates, or technical reasons — without prior notice and without liability to you.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">6. Disclaimer of Warranties</h2>
+          <p>
+            PDF Home is provided "as is" and "as available", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement. We do not warrant that the tools will always produce error-free output, or that every converted or processed document will be identical to the original in formatting or content. Always check the result before relying on it.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">7. Limitation of Liability</h2>
+          <p>
+            Under no circumstances shall the operator be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use this platform, including but not limited to loss of data, loss of profits, or damage to documents. Because all processing happens on your own device, you are responsible for keeping backups of your original files before using the tools.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">8. Termination</h2>
+          <p>
+            You may stop using PDF Home at any time — there is no account to close and nothing stored on our servers to delete. We may suspend or restrict access to the service for anyone who misuses it or violates these terms, without prior notice.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">9. Governing Law</h2>
+          <p>
+            These terms are governed by the laws of Pakistan, where the operator is based. Any dispute arising from the use of this service shall be resolved under those laws.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">10. Contact for Legal Notices</h2>
+          <p>
+            For questions about these terms or any legal notice, reach out to our team:
+          </p>
+          <div style="margin-top:var(--space-3); display:inline-flex; align-items:center; gap:var(--space-3); background:var(--color-bg-primary); padding:var(--space-3) var(--space-5); border-radius:var(--radius-lg); border:1px solid var(--color-border)">
+            ${icon('mail', 18)}
+            <a href="/contact/" style="color:var(--color-accent); font-weight:600; text-decoration:none">
+              Official PDF Home Support Desk
+            </a>
+          </div>
         </section>
       </div>
     </div>
   `,
   currentPath: '/terms',
-  customSchemaJson: buildLegalSchemaJson('Terms of Service', `${DOMAIN}/terms`)
+  customSchemaJson: buildLegalSchemaJson('Terms of Service', `${DOMAIN}/terms/`)
 });
 writeHtmlFile(path.resolve(DIST_DIR, 'terms', 'index.html'), termsHtml);
 console.log('  ✓ Pre-rendered: /terms (dist/terms/index.html)');
@@ -1085,16 +1172,105 @@ const contactHtml = createPageHtml({
           </p>
         </div>
       </div>
-      <div style="background:var(--color-bg-secondary); border:1px solid var(--color-border); border-radius:var(--radius-xl); padding:var(--space-6)">
-        <h2 style="font-size:var(--text-lg); font-weight:var(--weight-bold); margin-bottom:var(--space-2); color:var(--color-text-primary)">Official Support Desk</h2>
-        <p style="font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.6">
-          Have questions or need assistance? Reach out to our core developer team. All inquiries are delivered securely to our private admin desk.
-        </p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:var(--space-6)">
+
+        <!-- Interactive Contact Form Card (static prerendered copy of the live form in src/components/Legal.js — same fields, same ids; the app replaces this markup on load and binds the Firebase submit handler) -->
+        <div style="background:var(--color-bg-secondary); border:1px solid var(--color-border); border-radius:var(--radius-xl); padding:var(--space-6); display:flex; flex-direction:column; gap:var(--space-4)">
+          <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-2)">
+            <div style="width:40px; height:40px; border-radius:var(--radius-md); background:rgba(99,102,241,0.1); color:var(--color-accent); display:flex; align-items:center; justify-content:center">
+              ${icon('mail', 20)}
+            </div>
+            <div>
+              <h2 style="font-size:var(--text-lg); font-weight:var(--weight-bold); margin:0; color:var(--color-text-primary)">Official Support Desk</h2>
+              <p style="font-size:var(--text-xs); color:var(--color-text-secondary); margin:2px 0 0 0">Delivered directly to our admin desk</p>
+            </div>
+          </div>
+          <p style="font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.6; margin:0">
+            Have questions or need assistance? Reach out to our core developer team. All inquiries are delivered securely to our private admin desk. We reply as soon as we can — every message is read by the team behind PDFHome.
+          </p>
+
+          <div id="contact-page-form-wrapper">
+            <form id="contact-page-form" class="contact-form" style="padding:0; gap:var(--space-3)" novalidate>
+              <!-- Honeypot anti-spam trap -->
+              <div style="opacity:0; position:absolute; top:0; left:0; height:0; width:0; z-index:-1; overflow:hidden">
+                <input type="text" name="page_website_honeypot" id="page-contact-honeypot" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="contact-form-row">
+                <div class="contact-form-group">
+                  <label for="page-contact-name" class="contact-label">Your Name <span class="req">*</span></label>
+                  <input type="text" id="page-contact-name" class="contact-input" placeholder="e.g. Alex Smith" required autocomplete="name" maxlength="60" />
+                </div>
+                <div class="contact-form-group">
+                  <label for="page-contact-email" class="contact-label">Email Address <span class="req">*</span></label>
+                  <input type="email" id="page-contact-email" class="contact-input" placeholder="Your email address" required autocomplete="email" maxlength="100" />
+                </div>
+              </div>
+
+              <div class="contact-form-group">
+                <label for="page-contact-subject" class="contact-label">Topic</label>
+                <select id="page-contact-subject" class="contact-input contact-select">
+                  <option value="General Inquiry" selected>General Feedback &amp; Inquiry</option>
+                  <option value="Feature Request">Feature Suggestion</option>
+                  <option value="Bug Report">Bug Report / Issue</option>
+                  <option value="Business Inquiry">Enterprise &amp; Partnership</option>
+                  <option value="Help & Support">Help &amp; Technical Support</option>
+                </select>
+              </div>
+
+              <div class="contact-form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                  <label for="page-contact-message" class="contact-label">Message <span class="req">*</span></label>
+                  <span style="font-size:10px; color:var(--color-text-tertiary)">Max 1,000 characters</span>
+                </div>
+                <textarea id="page-contact-message" class="contact-input contact-textarea" rows="4" placeholder="How can we help you? Feel free to ask a question or request a feature..." required maxlength="1000"></textarea>
+              </div>
+
+              <div id="page-contact-error" class="contact-alert contact-alert--error" style="display:none;"></div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-top:var(--space-2); flex-wrap:wrap">
+                <div class="contact-privacy-note">
+                  ${icon('shieldCheck', 14)} Secure Firebase delivery
+                </div>
+                <button type="submit" class="btn btn-primary" id="page-contact-submit" style="gap:var(--space-2)">
+                  <span id="page-submit-text">Submit Message</span>
+                  <span id="page-submit-spinner" style="display:none;">${icon('refreshCw', 14)} Sending...</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Privacy & Response Card -->
+        <div style="background:var(--color-bg-secondary); border:1px solid var(--color-border); border-radius:var(--radius-xl); padding:var(--space-6); display:flex; flex-direction:column; justify-content:space-between; gap:var(--space-4)">
+          <div>
+            <div style="width:40px; height:40px; border-radius:var(--radius-md); background:rgba(34,197,94,0.1); color:#16a34a; display:flex; align-items:center; justify-content:center; margin-bottom:var(--space-3)">
+              ${icon('shieldCheck', 20)}
+            </div>
+            <h2 style="font-size:var(--text-lg); font-weight:var(--weight-bold); margin-bottom:var(--space-2); color:var(--color-text-primary)">Privacy Guarantee</h2>
+            <p style="font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.6; margin:0">
+              When you submit a message, it is transmitted securely to our private admin dashboard. Your email address is never shared, sold, or used for spam.
+            </p>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:var(--space-3); font-size:var(--text-sm); color:var(--color-text-secondary); border-top:1px solid var(--color-border); padding-top:var(--space-4)">
+            <div style="display:flex; align-items:center; gap:8px">
+              ${icon('check', 16)} <span>We reply as soon as we can</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px">
+              ${icon('check', 16)} <span>Open to custom PDF &amp; Office workflow requests</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px">
+              ${icon('check', 16)} <span>Continuous updates and feature rollouts</span>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   `,
   currentPath: '/contact',
-  customSchemaJson: buildLegalSchemaJson('Contact & Support', `${DOMAIN}/contact`)
+  customSchemaJson: buildLegalSchemaJson('Contact & Support', `${DOMAIN}/contact/`)
 });
 writeHtmlFile(path.resolve(DIST_DIR, 'contact', 'index.html'), contactHtml);
 console.log('  ✓ Pre-rendered: /contact (dist/contact/index.html)');
@@ -1119,16 +1295,31 @@ const aboutHtml = createPageHtml({
         <section>
           <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">What is PDFHome?</h2>
           <p>
-            PDFHome is a free collection of PDF utilities that work entirely inside your web browser. Merge PDFs, split pages, compress files, convert to and from Word, Excel, PowerPoint and images, add page numbers, watermarks, passwords, digital signatures, and more — without installing software or creating an account.
+            PDFHome is a free collection of PDF utilities by Nizam POS that work entirely inside your web browser. Merge PDFs, split pages, compress files, convert to and from Word, Excel, PowerPoint and images, add page numbers, watermarks, passwords, digital signatures, and more — without installing software or creating an account.
           </p>
           <p style="margin-top:var(--space-3)">
             Most online PDF tools upload your documents to a remote server for processing. PDFHome was built on a different principle: <strong>your files never leave your device.</strong> Every operation runs locally in your browser's memory using modern web technology, and nothing is transmitted, stored, or seen by us.
           </p>
         </section>
         <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">Who is behind PDFHome?</h2>
+          <p>
+            PDFHome is built and maintained by Nizam POS. We build practical software that respects the people who use it: no accounts to create, no files uploaded to a server, and no unnecessary data collected. PDFHome started from a simple frustration — everyday document tasks like merging or compressing a PDF should not require installing heavy software, creating an account, or trusting a stranger's server with sensitive files — so we built the tool we wanted to use ourselves.
+          </p>
+          <p style="margin-top:var(--space-3)">
+            Our focus is straightforward: keep the tools free, keep them fast, and keep your documents on your own device. When we add a feature, it has to earn its place by making a real task easier — not by collecting more of your information.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
           <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">Why privacy-first?</h2>
           <p>
             PDFs often contain sensitive information — contracts, financial records, medical documents, legal filings, and personal identification. Uploading those files to a stranger's server just to merge two pages is an unnecessary risk. PDFHome eliminates that risk by design: there is no server-side processing, no file storage, and no document retention because your files are never sent anywhere.
+          </p>
+        </section>
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">What you can do here</h2>
+          <p>
+            PDFHome includes tools for everyday document tasks: <a href="/merge-pdf/" style="color:var(--color-accent)">merging</a> multiple PDFs into one, <a href="/split-pdf/" style="color:var(--color-accent)">splitting</a> and extracting pages, <a href="/compress-pdf/" style="color:var(--color-accent)">compressing</a> large files, <a href="/convert/" style="color:var(--color-accent)">converting</a> between PDF, Word, Excel, PowerPoint and JPG, <a href="/pages/" style="color:var(--color-accent)">organizing pages</a> with rotate, crop, page numbers, watermarks, digital signatures, and password protection, plus <a href="/ocr-pdf/" style="color:var(--color-accent)">OCR text recognition</a> for scanned documents.
           </p>
         </section>
         <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
@@ -1147,7 +1338,7 @@ const aboutHtml = createPageHtml({
     </div>
   `,
   currentPath: '/about',
-  customSchemaJson: buildLegalSchemaJson('About Us', `${DOMAIN}/about`)
+  customSchemaJson: buildLegalSchemaJson('About Us', `${DOMAIN}/about/`)
 });
 writeHtmlFile(path.resolve(DIST_DIR, 'about', 'index.html'), aboutHtml);
 console.log('  ✓ Pre-rendered: /about (dist/about/index.html)');

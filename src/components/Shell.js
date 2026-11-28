@@ -12,6 +12,7 @@ const TOOLS = [
   { id: 'merge', label: 'Merge', path: '/merge-pdf/' },
   { id: 'split', label: 'Split', path: '/split-pdf/' },
   { id: 'compress', label: 'Compress', path: '/compress-pdf/' },
+  { id: 'blog', label: 'Blog', path: '/blog/' },
 ];
 
 /**
@@ -146,7 +147,7 @@ export function renderShell(appEl) {
             <span>Fast, Private & 100% Free Online PDF Tools</span>
           </div>
           <div>
-            © 2026 PDF Home. All rights reserved. Created with privacy by Waqar Ahmed.
+            © 2026 PDF Home. All rights reserved. Created with privacy by Nizam POS.
           </div>
         </div>
       </div>
@@ -270,6 +271,9 @@ function isLinkActive(rawPath, tool) {
   }
   if (tool.id === 'compress') {
     return norm === '/compress-pdf' || norm === '/compress';
+  }
+  if (tool.id === 'blog') {
+    return norm === '/blog' || norm.startsWith('/blog/');
   }
   return false;
 }

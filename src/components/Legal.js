@@ -148,6 +148,7 @@ export function renderTerms(container) {
           <ul style="list-style:disc; margin-left:var(--space-5); margin-top:var(--space-2); display:flex; flex-direction:column; gap:var(--space-2)">
             <li>You retain 100% full legal ownership of all documents, images, and signatures processed with PDF Home.</li>
             <li>You agree not to use PDF Home to create counterfeit documents, forge signatures, or distribute malware.</li>
+            <li>You agree not to use the service for any unlawful purpose, or in any way that could damage, disable, or impair the service or interfere with other users.</li>
           </ul>
         </section>
 
@@ -159,16 +160,51 @@ export function renderTerms(container) {
         </section>
 
         <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
-          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">4. Disclaimer of Warranties</h2>
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">4. Intellectual Property</h2>
           <p>
-            PDF Home is provided "as is", without warranty of any kind, express or implied. Under no circumstances shall the creators be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use this platform.
+            The PDFHome name, logo, website design, and written content on this site belong to the operator, Nizam POS, and are protected by applicable intellectual property laws. The tools themselves are free for you to use, but you may not copy, reproduce, or redistribute the site's branding or content as your own, or present the service as your own product.
           </p>
         </section>
 
         <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
-          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">5. Contact Information</h2>
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">5. Availability</h2>
           <p>
-            For questions or enterprise integration support, reach out to our team:
+            PDF Home is provided free of charge and we aim to keep it available at all times, but we do not guarantee uninterrupted or error-free access. The service may be changed, suspended, or discontinued, in whole or in part, at any time — for example for maintenance, updates, or technical reasons — without prior notice and without liability to you.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">6. Disclaimer of Warranties</h2>
+          <p>
+            PDF Home is provided "as is" and "as available", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement. We do not warrant that the tools will always produce error-free output, or that every converted or processed document will be identical to the original in formatting or content. Always check the result before relying on it.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">7. Limitation of Liability</h2>
+          <p>
+            Under no circumstances shall the operator be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use this platform, including but not limited to loss of data, loss of profits, or damage to documents. Because all processing happens on your own device, you are responsible for keeping backups of your original files before using the tools.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">8. Termination</h2>
+          <p>
+            You may stop using PDF Home at any time — there is no account to close and nothing stored on our servers to delete. We may suspend or restrict access to the service for anyone who misuses it or violates these terms, without prior notice.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">9. Governing Law</h2>
+          <p>
+            These terms are governed by the laws of Pakistan, where the operator is based. Any dispute arising from the use of this service shall be resolved under those laws.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">10. Contact for Legal Notices</h2>
+          <p>
+            For questions about these terms or any legal notice, reach out to our team:
           </p>
           <div style="margin-top:var(--space-3); display:inline-flex; align-items:center; gap:var(--space-3); background:var(--color-bg-primary); padding:var(--space-3) var(--space-5); border-radius:var(--radius-lg); border:1px solid var(--color-border)">
             ${icon('mail', 18)}
@@ -223,7 +259,7 @@ export function renderContact(container) {
                 </div>
                 <div class="contact-form-group">
                   <label for="page-contact-email" class="contact-label">Email Address <span class="req">*</span></label>
-                  <input type="email" id="page-contact-email" class="contact-input" placeholder="name@example.com" required autocomplete="email" maxlength="100" />
+                  <input type="email" id="page-contact-email" class="contact-input" placeholder="Your email address" required autocomplete="email" maxlength="100" />
                 </div>
               </div>
 
@@ -275,7 +311,7 @@ export function renderContact(container) {
 
           <div style="display:flex; flex-direction:column; gap:var(--space-3); font-size:var(--text-sm); color:var(--color-text-secondary); border-top:1px solid var(--color-border); padding-top:var(--space-4)">
             <div style="display:flex; align-items:center; gap:8px">
-              ${icon('check', 16)} <span>Timely response from core developers</span>
+              ${icon('check', 16)} <span>We reply as soon as we can</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px">
               ${icon('check', 16)} <span>Open to custom PDF & Office workflow requests</span>
@@ -360,10 +396,20 @@ export function renderAbout(container) {
         <section>
           <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">What is PDFHome?</h2>
           <p>
-            PDFHome is a free collection of PDF utilities that work entirely inside your web browser. Merge PDFs, split pages, compress files, convert to and from Word, Excel, PowerPoint and images, add page numbers, watermarks, passwords, digital signatures, and more — without installing software or creating an account.
+            PDFHome is a free collection of PDF utilities by Nizam POS that work entirely inside your web browser. Merge PDFs, split pages, compress files, convert to and from Word, Excel, PowerPoint and images, add page numbers, watermarks, passwords, digital signatures, and more — without installing software or creating an account.
           </p>
           <p style="margin-top:var(--space-3)">
             Most online PDF tools upload your documents to a remote server for processing. PDFHome was built on a different principle: <strong>your files never leave your device.</strong> Every operation runs locally in your browser's memory using modern web technology, and nothing is transmitted, stored, or seen by us.
+          </p>
+        </section>
+
+        <section style="border-top:1px solid var(--color-border); padding-top:var(--space-6)">
+          <h2 style="font-size:var(--text-xl); font-weight:var(--weight-bold); color:var(--color-text-primary); margin-bottom:var(--space-3)">Who is behind PDFHome?</h2>
+          <p>
+            PDFHome is built and maintained by Nizam POS. We build practical software that respects the people who use it: no accounts to create, no files uploaded to a server, and no unnecessary data collected. PDFHome started from a simple frustration — everyday document tasks like merging or compressing a PDF should not require installing heavy software, creating an account, or trusting a stranger's server with sensitive files — so we built the tool we wanted to use ourselves.
+          </p>
+          <p style="margin-top:var(--space-3)">
+            Our focus is straightforward: keep the tools free, keep them fast, and keep your documents on your own device. When we add a feature, it has to earn its place by making a real task easier — not by collecting more of your information.
           </p>
         </section>
 

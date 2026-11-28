@@ -4,7 +4,7 @@
  */
 
 import { icon } from '../components/icons.js';
-import { ARTICLES } from './articles.js';
+import { ARTICLES, getRelatedArticles } from './articles.js';
 import { TOOL_SEO_DATA } from '../seo/seo-metadata.js';
 
 export function getArticle(slug) {
@@ -60,7 +60,7 @@ export function renderArticle(container, slug) {
     return;
   }
 
-  const related = ARTICLES.filter(x => x.slug !== a.slug).slice(0, 3);
+  const related = getRelatedArticles(a.slug);
 
   container.innerHTML = `
     <div class="tool-page">
@@ -73,7 +73,7 @@ export function renderArticle(container, slug) {
           </p>
           <h1 class="tool-page__title" style="font-size:var(--text-2xl)">${a.h1}</h1>
           <p style="font-size:var(--text-xs); color:var(--color-text-tertiary); margin-top:6px">
-            ${a.readTime} · Updated ${a.publishDate}
+            By Nizam POS · ${a.readTime} · Updated ${a.publishDate}
           </p>
         </div>
       </div>

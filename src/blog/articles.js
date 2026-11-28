@@ -1,3 +1,5 @@
+import { TOOL_SEO_DATA } from '../seo/seo-metadata.js';
+
 /**
  * Blog articles — human-written guides. Each article targets one search keyword,
  * teaches the reader something genuinely useful, and links to the matching tool.
@@ -311,13 +313,8 @@ export const ARTICLES = [
       {
         heading: 'Still too big? Go after the images',
         body: [
-          'If compression alone didn\'t get you under the limit, the nuclear option is reducing image resolution. Converting color scans to <a href="/grayscale-pdf/">grayscale</a> can also cut size dramatically — most documents don\'t need color.',
-        ],
-      },
-      {
-        heading: 'Still too big? Go after the images',
-        body: [
-        'If compression didn\'t shrink things enough, the images are the culprit — they\'re usually 80–90% of a PDF\'s size. The nuclear option: extract the images with the <a href="/extract-images/">image extractor</a>, shrink the big ones in any photo editor, and rebuild. It\'s manual work, but it beats a file that won\'t send.',
+          'If compression alone didn\'t get you under the limit, the images are the culprit — they\'re usually 80–90% of a PDF\'s size. The nuclear option is reducing image resolution. Converting color scans to <a href="/grayscale-pdf/">grayscale</a> can also cut size dramatically — most documents don\'t need color.',
+          'For the biggest savings, extract the images with the <a href="/extract-images/">image extractor</a>, shrink the big ones in any photo editor, and rebuild. It\'s manual work, but it beats a file that won\'t send.',
         ],
       },
       {
@@ -330,9 +327,8 @@ export const ARTICLES = [
     faqs: [
       { q: 'How much smaller will my PDF get?', a: 'Depends on content. Scanned/image-heavy PDFs often shrink 50-80%. Text-only PDFs barely shrink because there\'s nothing to squeeze.' },
       { q: 'Will compression make my PDF blurry?', a: 'Good compression is invisible. But aggressive settings can soften images and small text — always zoom in and check before sharing.' },
-      { q: 'Can I compress a PDF twice?', a: 'You can, but each round loses a bit more quality. Better to compress once at the right level than twice aggressively.' },
+      { q: 'Can I compress a PDF twice?', a: 'You can, but the second round saves almost nothing while visibly hurting quality — each round loses a bit more quality. Better to compress once at the right level than twice aggressively.' },
       { q: 'Why is my compressed PDF still big?', a: 'Either it was mostly text (nothing to squeeze), or it contains huge images. Check which it is — if it\'s images, extract and shrink them manually for much bigger savings.' },
-      { q: 'Can I compress a PDF twice?', a: 'You can, but the second round saves almost nothing while visibly hurting quality. One good pass is the sweet spot.' },
     ],
   },
 
@@ -1847,3 +1843,42 @@ export const ARTICLES = [
     ],
   },
 ];
+
+/**
+ * Find the guide article written for a tool.
+ * Accepts a TOOL_SEO_DATA key ('merge-pdf') or a tool slug ('/merge-pdf').
+ * Returns the article or null when the tool has no guide.
+ */
+export function getArticleForTool(toolKeyOrSlug) {
+  const key = String(toolKeyOrSlug || '').replace(/^\//, '');
+  if (!key) return null;
+  return ARTICLES.find(a => a.toolSlug === `/${key}`) || null;
+}
+
+/**
+ * Per-post "Keep reading" picks (C2): relevant to THIS post, not the same
+ * fixed trio everywhere. First, the guides for the current tool's own
+ * relatedTools (TOOL_SEO_DATA order); then, if fewer than `count`, fill
+ * with a rotation over the remaining articles starting just after the
+ * current post, so even the fallback sets differ per post.
+ */
+export function getRelatedArticles(slug, count = 3) {
+  const current = ARTICLES.find(a => a.slug === slug);
+  if (!current) return [];
+  const toolKey = current.toolSlug.replace(/^\//, '');
+  const relatedToolKeys = (TOOL_SEO_DATA[toolKey] && TOOL_SEO_DATA[toolKey].relatedTools) || [];
+  const picked = [];
+  for (const key of relatedToolKeys) {
+    const art = getArticleForTool(key);
+    if (art && art.slug !== slug && !picked.includes(art)) picked.push(art);
+    if (picked.length >= count) break;
+  }
+  if (picked.length < count) {
+    const currentIdx = ARTICLES.indexOf(current);
+    const rest = ARTICLES.filter(a => a.slug !== slug && !picked.includes(a));
+    for (let i = 0; picked.length < count && i < rest.length; i++) {
+      picked.push(rest[(currentIdx + i) % rest.length]);
+    }
+  }
+  return picked.slice(0, count);
+}

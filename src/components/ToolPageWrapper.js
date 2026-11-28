@@ -11,6 +11,7 @@
 
 import { icon } from './icons.js';
 import { TOOL_SEO_DATA } from '../seo/seo-metadata.js';
+import { getArticleForTool } from '../blog/articles.js';
 import { updatePageSeo } from '../seo/seo-helper.js';
 import { renderAdSlot } from './AdSlot.js';
 
@@ -56,6 +57,17 @@ export function renderToolPage(container, seoKey, renderToolCallback) {
       `;
     })
     .join('');
+
+  // 2b. Step-by-step guide for this tool (C2): the blog post already links
+  // back to its tool; the reverse link was missing. Every tool has a guide.
+  const guideArticle = getArticleForTool(seoData.slug);
+  const guideHtml = guideArticle ? `
+        <section class="seo-section seo-guide" aria-labelledby="guide-heading">
+          <h2 id="guide-heading" class="seo-section__title">Step-by-Step Guide: ${guideArticle.title}</h2>
+          <p style="color:var(--color-text-secondary); line-height:1.6; margin-bottom:var(--space-4)">${guideArticle.excerpt}</p>
+          <a href="/blog/${guideArticle.slug}/" class="btn btn-secondary">Read the full guide ${icon('chevronRight', 14)}</a>
+        </section>
+      ` : '';
 
   // 3. Build How-To Steps HTML
   const howToHtml = (seoData.howTo || [])
@@ -159,6 +171,9 @@ export function renderToolPage(container, seoKey, renderToolCallback) {
           </div>
         </section>
       ` : ''}
+
+      <!-- Step-by-Step Guide (blog) -->
+      ${guideHtml}
 
       <!-- Bottom Engagement Slot -->
       <div style="margin-top:var(--space-8)">

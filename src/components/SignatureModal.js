@@ -160,7 +160,7 @@ export function openSignatureModal({
       <div class="sig-type-panel" id="sig-type-panel" style="display:none">
         <div class="sig-type-input-wrap">
           <label for="sig-type-name" class="sig-type-label">Type your full name</label>
-          <input type="text" id="sig-type-name" class="sig-type-input" placeholder="e.g. Waqar Ahmed" maxlength="60" autocomplete="off" />
+          <input type="text" id="sig-type-name" class="sig-type-input" placeholder="e.g. Nizam POS" maxlength="60" autocomplete="off" />
         </div>
         <div class="sig-type-fonts" id="sig-type-fonts" role="radiogroup" aria-label="Handwriting style">
           <!-- font options injected by JS -->

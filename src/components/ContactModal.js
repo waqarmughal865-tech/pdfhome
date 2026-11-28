@@ -70,7 +70,7 @@ export function openContactModal() {
               </div>
               <div class="contact-form-group">
                 <label for="contact-email" class="contact-label">Email Address <span class="req">*</span></label>
-                <input type="email" id="contact-email" class="contact-input" placeholder="name@example.com" required autocomplete="email" maxlength="100" />
+                <input type="email" id="contact-email" class="contact-input" placeholder="Your email address" required autocomplete="email" maxlength="100" />
               </div>
             </div>
 
